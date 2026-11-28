@@ -1,0 +1,18 @@
+numpy
+pandas
+scikit-learn
+scipy
+torch
+xgboost
+matplotlib
+joblib
+
+# API / serving
+fastapi
+uvicorn[standard]
+pydantic
+
+# testing
+pytest
+httpx
+openpyxl

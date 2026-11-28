@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Bitcoin Price Prediction</title>
+<style>
+  /* All styling lives here, in one file -- no build tools, no
+     frameworks, nothing to install. Just this one HTML file. */
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+  }
+  .card {
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 40px;
+    width: 420px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 6px 0;
+  }
+  p.subtitle {
+    color: #94a3b8;
+    margin: 0 0 28px 0;
+    font-size: 14px;
+  }
+  button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: #3b82f6;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #2563eb; }
+  button:disabled { background: #475569; cursor: not-allowed; }
+
+  #result {
+    margin-top: 28px;
+    display: none;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #334155;
+    font-size: 14px;
+  }
+  .row:last-child { border-bottom: none; }
+  .label { color: #94a3b8; }
+  .value { font-weight: 600; }
+  .up { color: #4ade80; }
+  .down { color: #f87171; }
+
+  #error {
+    margin-top: 20px;
+    padding: 14px;
+    background: #451a1a;
+    border: 1px solid #7f1d1d;
+    border-radius: 8px;
+    color: #fca5a5;
+    font-size: 13px;
+    display: none;
+  }
+  .footer-link {
+    display: block;
+    text-align: center;
+    margin-top: 24px;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .footer-link a { color: #64748b; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Bitcoin Price Prediction</h1>
+  <p class="subtitle">BiLSTM model trained on BTC / ETH / BTT price history</p>
+
+  <button id="predictBtn" onclick="getPrediction()">Get Tomorrow's Prediction</button>
+
+  <div id="result">
+    <div class="row"><span class="label">Last known date</span><span class="value" id="date"></span></div>
+    <div class="row"><span class="label">Last known price</span><span class="value" id="lastPrice"></span></div>
+    <div class="row"><span class="label">Predicted price</span><span class="value" id="predPrice"></span></div>
+    <div class="row"><span class="label">Predicted change</span><span class="value" id="predChange"></span></div>
+    <div class="row"><span class="label">Model used</span><span class="value" id="modelUsed"></span></div>
+  </div>
+
+  <div id="error"></div>
+
+  <div class="footer-link">
+    Developer API docs: <a href="/docs">/docs</a>
+  </div>
+</div>
+
+<script>
+// This is the entire frontend. No framework, no build step -- just
+// plain JavaScript's built-in fetch() function calling our backend.
+async function getPrediction() {
+  const btn = document.getElementById("predictBtn");
+  const resultBox = document.getElementById("result");
+  const errorBox = document.getElementById("error");
+
+  btn.disabled = true;
+  btn.textContent = "Predicting...";
+  errorBox.style.display = "none";
+  resultBox.style.display = "none";
+
+  try {
+    // This one line is the entire "connection" between frontend and
+    // backend: send a GET request to /predict/latest, wait for JSON back.
+    const response = await fetch("/predict/latest");
+
+    if (!response.ok) {
+      const body = await response.json();
+      throw new Error(body.detail || `Request failed (${response.status})`);
+    }
+
+    const data = await response.json();
+
+    document.getElementById("date").textContent = data.last_known_date;
+    document.getElementById("lastPrice").textContent =
+      "$" + data.last_known_price.toLocaleString(undefined, {minimumFractionDigits: 2});
+    document.getElementById("predPrice").textContent =
+      "$" + data.predicted_price.toLocaleString(undefined, {minimumFractionDigits: 2});
+
+    const changeEl = document.getElementById("predChange");
+    const pct = data.predicted_return_pct;
+    changeEl.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%";
+    changeEl.className = "value " + (pct >= 0 ? "up" : "down");
+
+    document.getElementById("modelUsed").textContent = data.model_used;
+
+    resultBox.style.display = "block";
+  } catch (err) {
+    errorBox.textContent = "Error: " + err.message;
+    errorBox.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Get Tomorrow's Prediction";
+  }
+}
+</script>
+
+</body>
+</html>
